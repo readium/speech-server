@@ -134,6 +134,15 @@ def create_app() -> FastAPI:
         # no-cache so the browser always revalidates — avoids serving a stale demo after edits.
         return FileResponse("app/static/demo.html", headers={"Cache-Control": "no-cache"})
 
+    @app.get("/demo/vendor/readium-speech-0.18.0.mjs", include_in_schema=False)
+    async def demo_speech_lib() -> FileResponse:
+        # Versioned file name, so it can be cached forever.
+        return FileResponse(
+            "app/static/vendor/readium-speech-0.18.0.mjs",
+            media_type="text/javascript",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
     return app
 
 
