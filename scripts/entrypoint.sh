@@ -14,11 +14,13 @@ fi
 # so this is a no-op and uvicorn falls back to the real socket peer.
 PROXY_FLAGS=(--proxy-headers --forwarded-allow-ips="*")
 
+# --no-access-log: RequestLoggingMiddleware already writes one JSON line per request.
 if [[ "${RELOAD:-false}" == "true" ]]; then
   exec uvicorn app.main:app \
     --host "${HOST:-0.0.0.0}" \
     --port "${PORT:-8000}" \
     "${PROXY_FLAGS[@]}" \
+    --no-access-log \
     --reload \
     --timeout-graceful-shutdown 3
 else
@@ -26,6 +28,7 @@ else
     --host "${HOST:-0.0.0.0}" \
     --port "${PORT:-8000}" \
     "${PROXY_FLAGS[@]}" \
+    --no-access-log \
     --workers "${WORKERS:-1}" \
     --timeout-graceful-shutdown 5
 fi

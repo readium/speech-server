@@ -50,6 +50,9 @@ def configure_logging(level: str = "INFO") -> logging.handlers.QueueListener:
 
 _access_logger = logging.getLogger("app.access")
 
+# Docker's HEALTHCHECK hits /readyz every 30s; logging each success buries real traffic.
+_PROBE_PATHS = frozenset({"/healthz", "/readyz"})
+
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -58,6 +61,9 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         start = time.monotonic()
         response = await call_next(request)
         latency_ms = round((time.monotonic() - start) * 1000, 1)
+        response.headers["X-Request-Id"] = request_id
+        if request.url.path in _PROBE_PATHS and response.status_code < 400:
+            return response  # failed probes still get logged
         _access_logger.info(
             "",
             extra={
@@ -71,5 +77,4 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 }
             },
         )
-        response.headers["X-Request-Id"] = request_id
         return response

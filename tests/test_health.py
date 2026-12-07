@@ -39,3 +39,23 @@ async def test_readiness_gate_on_model_endpoints(app: FastAPI, client: AsyncClie
     assert (await client.get("/readyz")).status_code == 503
     assert (await client.get("/voices")).status_code == 503
     assert (await client.post("/synthesize", json={"text": "hi"})).status_code == 503
+
+
+@pytest.mark.route
+async def test_probes_not_access_logged(
+    app: FastAPI, client: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Successful probes stay out of the access log; failed probes and real routes don't."""
+    caplog.set_level("INFO", logger="app.access")
+
+    def logged() -> list[str]:
+        return [r.fields["path"] for r in caplog.records if r.name == "app.access"]
+
+    assert (await client.get("/readyz")).headers["X-Request-Id"]
+    await client.get("/healthz")
+    assert logged() == []
+    await client.get("/service")
+    assert logged() == ["/service"]
+    app.state.ready = False
+    await client.get("/readyz")
+    assert logged() == ["/service", "/readyz"]
