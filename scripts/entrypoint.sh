@@ -22,7 +22,7 @@ if [[ "${RELOAD:-false}" == "true" ]]; then
     "${PROXY_FLAGS[@]}" \
     --no-access-log \
     --reload \
-    --timeout-graceful-shutdown 3
+    --timeout-graceful-shutdown "${TIMEOUT_GRACE_SHUT_RELOAD:-3}"
 else
   exec uvicorn app.main:app \
     --host "${HOST:-0.0.0.0}" \
@@ -30,5 +30,5 @@ else
     "${PROXY_FLAGS[@]}" \
     --no-access-log \
     --workers "${WORKERS:-1}" \
-    --timeout-graceful-shutdown 5
+    --timeout-graceful-shutdown "${TIMEOUT_GRACE_SHUT_NON_RELOAD:-5}"
 fi
